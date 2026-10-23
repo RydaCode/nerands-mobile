@@ -11,11 +11,11 @@ import Headers from '../../components/Headers';
 import { COLORS } from '../../constants/constants';
 import useApi from '../../hook/useApi';
 import { setUserData } from '../../redux/store/slices/authSlice';
-import { registerDevice } from '../../services/notificationService';
 import { toast } from '../../utils/toast';
 import useNotifications from '../../utils/useNotifications';
 import AuthLayout from '../AuthLayout';
 import OverLay from '../OverLay';
+import { registerDevice } from '../services/notifications/register';
 
 const Login = () => {
     const router = useRouter();
@@ -100,19 +100,24 @@ const Login = () => {
             );
 
             // Load notifications
-            await loadNotifications();
-
             console.log('TOKEN SAVED, LOADING NOTIFICATIONS');
 
-        const notificationResult = await loadNotifications();
+            const notificationResult = await loadNotifications();
 
-        console.log('NOTIFICATION RESULT:', notificationResult);
+            console.log('NOTIFICATION RESULT:', notificationResult);
 
             // Register device AFTER login is confirmed
             await registerDevice();
             toast.success('Logged in successfully');
         } catch (err) {
-            toast.error('Invalid login token');
+            console.log('LOGIN PROCESS ERROR:', err);
+            console.log('STATUS:', err?.response?.status);
+            console.log('DATA:', err?.response?.data);
+            console.log('URL:', err?.config?.url);
+
+            toast.error(
+                err?.response?.data?.message || 'Something went wrong after login'
+            );
         }
         // Attempt to flush offline queue in case there are pending requests
         flushQueue();

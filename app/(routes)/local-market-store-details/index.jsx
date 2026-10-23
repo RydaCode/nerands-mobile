@@ -18,7 +18,7 @@ import { toast } from '../../../utils/toast';
 import useProductCategoryTabs from '../../../utils/useProductCategoryTabs';
 import LocalMarketCard from './LocalMarketCard';
 
-const Index = ({category='Localmarket'}) => {
+const Index = ({category='Local_market'}) => {
     const { latitude, longitude } = useSelector(state => state.location) || {};
     const router = useRouter();
     const { width } = useWindowDimensions();
@@ -203,7 +203,7 @@ const Index = ({category='Localmarket'}) => {
     const favorited =
         params.favorited === true || params.favorited === 'true';
 
-    console.log("StoresCard item:", productsList);
+    // console.log("StoresCard item:", productsList);
 
     return (
         <SafeAreaView className='flex-1 bg-white justify-center w-full items-center'>

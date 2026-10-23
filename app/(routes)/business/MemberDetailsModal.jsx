@@ -53,9 +53,9 @@ const MemberDetailsModal = ({
     })) || [];
 
     // Filter owner role
-    const availableRolesForAssignment = availableRoles.filter(
-        role => role?.label !== "OWNER"
-    );
+    // const availableRolesForAssignment = availableRoles.filter(
+    //     role => role?.label !== "OWNER"
+    // );
 
     // Can remove member?
     const canRemove =
@@ -312,7 +312,7 @@ const MemberDetailsModal = ({
                                         Please select the new role for this member.
                                     </Text>
                                     <Dropdown
-                                        data={availableRolesForAssignment}
+                                        data={availableRoles}
                                         labelField="label"
                                         valueField="value"
                                         placeholder={item?.role?.name}

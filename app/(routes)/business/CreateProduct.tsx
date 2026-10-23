@@ -273,7 +273,7 @@ const CreateProduct = () => {
                     </TouchableOpacity>
                 </View>
 
-                {(business_category === 'restaurant' || business_category === 'local_market') && (
+                {(business_category === 'restaurant' || business_category === 'liquor') && (
                     <View className="w-full mb-6">
                         <View className="w-full mb-2">
                             <Text

@@ -26,6 +26,7 @@ const CreateProductCard = ({params}) => {
     // const [selectedcategory, setSelectedCategory] = useState('Select category');
     // const [chillioption, setChilliOption] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [images, setImages] = useState([]);
     const [errorMessage, setErrorMessage] = useState('');
     const [fadeAnim] = useState(new Animated.Value(0));
@@ -138,6 +139,12 @@ const CreateProductCard = ({params}) => {
     };
 
     const handleCreateProduct = async () => {
+
+        // Prevent duplicate submissions
+        if (isSubmitting) {
+            toast.info('Still creating product.');
+            return;
+        }
     
         if (!formData.product_name?.trim()) {
             toast.error('Product name is required.');
@@ -158,6 +165,8 @@ const CreateProductCard = ({params}) => {
             toast.error('Please select a product category.');
             return;
         }
+
+        setIsSubmitting(true);
 
         try {
             // Upload images first
@@ -210,6 +219,8 @@ const CreateProductCard = ({params}) => {
             } else {
                 toast.error('Failed to create product');
             }
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -486,6 +497,7 @@ const CreateProductCard = ({params}) => {
                         }
                     `}
                     disabled={
+                        isSubmitting ||
                         presignLoading ||
                         productLoading ||
                         images.length < 1 ||
@@ -496,7 +508,7 @@ const CreateProductCard = ({params}) => {
                     }
                     onPress={() => handleCreateProduct()}
                 >
-                    {presignLoading || productLoading ? (
+                    {presignLoading || productLoading || isSubmitting ? (
                         <ActivityIndicator size={30} color={COLORS.white}/>  
                     ) : (
                         <Text
@@ -506,7 +518,7 @@ const CreateProductCard = ({params}) => {
                     )}
                 </TouchableOpacity>
             </View>
-            {isLoading && <OverLay />}
+            {(isLoading && isSubmitting) && <OverLay />}
 
             <AppModal
                 visible={openCatModal}

@@ -46,7 +46,7 @@ const FoodsAndLiquor = (refreshKey) => {
 
             get(url);
         }
-    }, [user_id, latitude, longitude, refreshKey]);
+    }, [user_id, latitude, longitude, refreshKey, get]);
     const storesList = data?.stores ?? [];
 
     const pointA = { latitude: latitude, longitude: longitude }; // User

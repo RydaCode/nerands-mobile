@@ -16,6 +16,7 @@ import FashinAndCosmetics from "../../components/home/FashinAndCosmetics";
 import FoodsAndLiquor from "../../components/home/FoodsAndLiquor";
 import HomeCourasel from "../../components/home/HomeCourasel";
 import HomeHeader from "../../components/home/HomeHeader";
+import LocalMarket from "../../components/home/LocalMarket";
 import { COLORS } from "../../constants/constants";
 import ProductsTabs from "../screens/menu-items/products/ProductsTabs";
 import AllProducts from "../screens/menu-items/products/tabs/all-products/AllProducts";
@@ -61,7 +62,7 @@ const HomeScreen = () => {
     };
 
     return (
-        <SafeAreaView className="flex-1 bg-white relatice" style={{paddingBottom: 80}} edges={["top"]}>
+        <SafeAreaView className="flex-1 bg-white relative" style={{paddingBottom: 80}} edges={["top"]}>
             {/* HEADER */}
             <View className='px-2'>
                 <HomeHeader title="Home Header" location={displayCurrentLocation} />
@@ -96,6 +97,7 @@ const HomeScreen = () => {
                             <Categories refreshKey={refreshKey} />
                             <FoodsAndLiquor refreshKey={refreshKey} />
                             <FashinAndCosmetics refreshKey={refreshKey} />
+                            <LocalMarket refreshKey={refreshKey}/>
 
                             {/* TAB CONTENT */}
                             {renderTabContent()}

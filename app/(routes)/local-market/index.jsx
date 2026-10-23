@@ -10,13 +10,20 @@ import StoresCard from './cards/StoresCard'
 
 const Index = () => {
     const { user_id  } = useSelector((state) => state.auth);
+    const { latitude, longitude } = useSelector(state => state.location);
     const {data, isLoading, error, get} = useApi();
 
     useEffect(() => {
-        if (user_id) {
-            get(`/stores/category?cat_name=local_market&user_id=${user_id || ''}`)   
+        if (latitude != null && longitude != null) {
+            let url = `/stores/nearby-stores?cat_name=local_market&limit=10&user_lat=${latitude}&user_lang=${longitude}`;
+
+            if (user_id) {
+                url += `&user_id=${user_id}`;
+            }
+
+            get(url);
         }
-    }, [user_id]);
+    }, [user_id, latitude, longitude]);
 
     return (
         <SafeAreaView className='flex-1 px-2 bg-white w-full items-center'>
@@ -24,72 +31,66 @@ const Index = () => {
                 <MainHeader fontFamily='ubuntu-medium' textStyles='text-2xl' header_name='Local Market'/>
             </View>
 
-            <View
-                className='justify-center items-center w-full h-full'
-            >
-                {(isLoading || data?.length === 0) ? (
+            <View className='justify-center items-center w-full h-full'>
+                {isLoading ? (
                     <View>
-                        <ActivityIndicator size={35} color={COLORS.primary}/>
+                        <ActivityIndicator size={35} color={COLORS.primary} />
                         <Text
                             className='text-lg mt-4'
-                            style={{fontFamily: 'roboto-medium'}}
+                            style={{ fontFamily: 'roboto-medium' }}
                         >
                             Loading stores, please wait...
                         </Text>
                     </View>
-                ) : data?.stores?.length === 0 ? (
-                    <View className='justify-center items-center'>
-                        <FontAwesome name='search' size={36} color={COLORS.slate}/>
-                        <Text
-                            className='text-xl mt-4'
-                            style={{fontFamily: 'roboto-medium'}}
-                        >
-                            No stores found.
-                        </Text>
-                        <Text
-                            className='text-base mt-4 text-slate'
-                            style={{fontFamily: 'roboto-medium'}}
-                        >
-                            There are no listings yet in the local market category.
-                        </Text>
-                    </View>
                 ) : error ? (
                     <View className='justify-center items-center'>
-                        <FontAwesome name='exclamation-triangle' size={36} color={COLORS.red}/>
+                        <FontAwesome
+                            name='exclamation-triangle'
+                            size={36}
+                            color={COLORS.red}
+                        />
                         <Text
                             className='text-xl mt-4'
-                            style={{fontFamily: 'roboto-medium'}}
+                            style={{ fontFamily: 'roboto-medium' }}
                         >
                             Error occurred.
                         </Text>
                         <Text
                             className='text-base mt-4 text-slate'
-                            style={{fontFamily: 'roboto-medium'}}
+                            style={{ fontFamily: 'roboto-medium' }}
                         >
                             There was an error fetching the stores. Please try again later.
                         </Text>
                     </View>
-                ) : data?.stores.length > 0 ? (
+                ) : data?.stores?.length === 0 ? (
+                    <View className='justify-center items-center'>
+                        <FontAwesome
+                            name='search'
+                            size={36}
+                            color={COLORS.slate}
+                        />
+                        <Text
+                            className='text-xl mt-4'
+                            style={{ fontFamily: 'roboto-medium' }}
+                        >
+                            No stores found.
+                        </Text>
+                        <Text
+                            className='text-base mt-4 text-slate'
+                            style={{ fontFamily: 'roboto-medium' }}
+                        >
+                            There are no listings yet in the local market category.
+                        </Text>
+                    </View>
+                ) : data?.stores?.length > 0 ? (
                     <View className='w-full flex-1 mt-8'>
                         <FlatList
-                            data={data?.stores || []} // Required, but empty because actual content is in ListHeaderComponent
+                            data={data?.stores}
                             keyExtractor={(item) => item.store_id.toString()}
-                            renderItem={({item}) => (
-                                <StoresCard
-                                    item={item}
-                                />
+                            renderItem={({ item }) => (
+                                <StoresCard item={item} />
                             )}
-                            // refreshControl={
-                            //     <RefreshControl
-                            //         refreshing={refreshing}
-                            //         onRefresh={onRefresh}
-                            //         colors={[COLORS.primary]}
-                            //         tintColor={COLORS.primary}
-                            //     />
-                            // }
-
-                            ListFooterComponent={<View className='mb-8'/>}
-                            
+                            ListFooterComponent={<View className='mb-8' />}
                             showsVerticalScrollIndicator={false}
                         />
                     </View>

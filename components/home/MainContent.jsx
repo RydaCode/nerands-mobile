@@ -36,6 +36,9 @@ const MainContent = ({
       (state) => state.location,
     );
 
+  const router = useRouter();
+  const { wp } = useResponsive();
+
   if (!store_id,
   !store_profileimage,
   !store_coverimage,
@@ -55,8 +58,6 @@ const MainContent = ({
   const isLandscape = width > height; // Determine orientation
   const isTablet = width >= 768; // Define a breakpoint for tablets
 
-  const { wp } = useResponsive();
-
   const textDimension = isLandscape
     ? { fontSize: 25, fontFamily: "roboto-medium" } // Larger dimensions for landscape
     : { fontSize: SIZES.main, fontFamily: "roboto-medium" }; // Requested dimensions for portrait
@@ -65,8 +66,6 @@ const MainContent = ({
   const imageDimensions = isLandscape
     ? { width: "100%", height: 170, marginRight: 10 } // Larger dimensions for landscape
     : { width: "100%", height: imageHeight }; // Requested dimensions for portrait
-
-  const router = useRouter();
 
   const pointA = { latitude: user_latitude, longitude: user_longitude }; // User
   const pointB = { latitude: latitude, longitude: longitude }; //Store

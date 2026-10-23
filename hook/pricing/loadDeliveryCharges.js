@@ -1,8 +1,6 @@
 import { setCharges } from '../../redux/store/slices/DeliverySlice';
 import axiosInstance from '../axiosInstance';
 
-const api = axiosInstance;
-
 export const loadDeliveryCharges = () => async (dispatch) => {
     const api = axiosInstance;
 

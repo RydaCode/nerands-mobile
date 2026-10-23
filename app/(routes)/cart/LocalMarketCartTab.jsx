@@ -164,7 +164,7 @@ const LocalMarketCartTab = () => {
         }, {})
     );
 
-    console.log("ORDER NOW", orderData)
+    // console.log("ORDER NOW", orderData?.stores?.[0]?.store_id)
 
     // API hook
     const {
@@ -217,71 +217,7 @@ const LocalMarketCartTab = () => {
         0
     );
 
-    const CartFooter = useMemo(() => {
-        if (localMarketCartItems.length === 0) return null;
-        return (
-            <>
-                <View className='flex-row justify-center items-center mt-5 mb-3'>
-                    <Text className='text-base text-green1' style={{fontFamily: 'roboto-medium'}}>
-                        Cart Total: K{itemsTotal.toLocaleString()}
-                    </Text>
-                    <Text className='mx-3 text-slate text-2xl'>|</Text>
-                    <Text className='text-base text-primary' style={{fontFamily: 'roboto-medium'}}>
-                        Delivery Fee: K{deliveryFee}
-                    </Text>
-                </View>
-                <View className="flex-row items-center justify-between mb-5">
-                    <Text
-                        className="text-2xl"
-                        style={{ fontFamily: "ubuntu-medium" }}
-                    >
-                        Grand Total:
-                    </Text>
-                    <View
-                        className="bg-red items-center justify-center"
-                        style={{
-                            padding: 4,
-                            borderRadius: SIZES.radius,
-                            width: buttonWidth,
-                            height: height * 0.06,
-                        }}
-                    >
-                        <Text
-                            style={{ fontFamily: "ubuntu-medium" }}
-                            className="text-xl text-white"
-                        >
-                            ZMK {totalZMK.toLocaleString()}
-                        </Text>
-                    </View>
-                </View>
-
-                <View className="w-full my-6">
-                    <Text className="text-black text-lg" style={{ fontFamily: 'roboto-bold' }}>
-                        Delivery Options
-                    </Text>
-
-                    {!delivery && (
-                        <Text className="text-slate text-sm my-2" style={{ fontFamily: 'roboto-medium' }}>
-                            Checking available delivery options…
-                        </Text>
-                    )}
-
-                    <DeliveryOptions
-                        origin={origin}
-                        destination={destination}
-                        onSelectMode={setSelected}
-                    />
-
-                    {delivery && (
-                        <Text>
-                            Selected: {delivery.mode} - K{delivery.fee}
-                        </Text>
-                    )}
-                </View>
-                <View className="mb-20" />
-            </>
-        );
-    }, [localMarketCartItems.length, origin, destination, delivery]);
+    
 
     // Optimize SectionList rendering
     const renderItem = useCallback(({ item }) => <LocalMarketCartData item={item} />, []);
@@ -361,7 +297,18 @@ const LocalMarketCartTab = () => {
 
                 ListFooterComponent={
                     <>
-                        {CartFooter}
+                        <CartFooter
+                            localMarketCartItems={localMarketCartItems}
+                            itemsTotal={itemsTotal}
+                            deliveryFee={deliveryFee}
+                            totalZMK={totalZMK}
+                            buttonWidth={buttonWidth}
+                            height={height}
+                            orderData={orderData}
+                            origin={origin}
+                            delivery={delivery}
+                            onSelectMode={setSelected}
+                        />
                         {!isAuthenticated && (
                             <View className='mb-4 w-full bg-[#FEF2F2] px-1 py-3 rounded justify-center items-center'>
                                 <Text
@@ -411,6 +358,116 @@ const LocalMarketCartTab = () => {
                 />
             ) : null}
         </View>
+    );
+};
+
+const CartFooter = ({
+    localMarketCartItems,
+    itemsTotal,
+    deliveryFee,
+    totalZMK,
+    buttonWidth,
+    height,
+    orderData,
+    origin,
+    delivery,
+    onSelectMode,
+}) => {
+    if (localMarketCartItems.length === 0) {
+        return null;
+    }
+
+    return (
+        <>
+            <View className="flex-row justify-center items-center mt-5 mb-3">
+                <Text
+                    className="text-base text-green1"
+                    style={{
+                        fontFamily: 'roboto-medium'
+                    }}
+                >
+                    Cart Total: K{itemsTotal.toLocaleString()}
+                </Text>
+
+                <Text className="mx-3 text-slate text-2xl">
+                    |
+                </Text>
+
+                <Text
+                    className="text-base text-primary"
+                    style={{
+                        fontFamily: 'roboto-medium'
+                    }}
+                >
+                    Delivery Fee: K{deliveryFee}
+                </Text>
+            </View>
+
+            <View className="flex-row items-center justify-between mb-5">
+                <Text
+                    className="text-2xl"
+                    style={{
+                        fontFamily: 'ubuntu-medium'
+                    }}
+                >
+                    Grand Total:
+                </Text>
+
+                <View
+                    className="bg-red items-center justify-center"
+                    style={{
+                        padding: 4,
+                        borderRadius: SIZES.radius,
+                        width: buttonWidth,
+                        height: height * 0.06
+                    }}
+                >
+                    <Text
+                        style={{
+                            fontFamily: 'ubuntu-medium'
+                        }}
+                        className="text-xl text-white"
+                    >
+                        ZMK {totalZMK.toLocaleString()}
+                    </Text>
+                </View>
+            </View>
+
+            <View className="w-full my-6">
+                <Text
+                    className="text-black text-lg"
+                    style={{
+                        fontFamily: 'roboto-bold'
+                    }}
+                >
+                    Delivery Options
+                </Text>
+
+                {!delivery && (
+                    <Text
+                        className="text-slate text-sm my-2"
+                        style={{
+                            fontFamily: 'roboto-medium'
+                        }}
+                    >
+                        Checking available delivery options…
+                    </Text>
+                )}
+
+                <DeliveryOptions
+                    storeId={orderData?.stores?.[0]?.store_id}
+                    origin={origin}
+                    onSelectMode={onSelectMode}
+                />
+
+                {delivery && (
+                    <Text>
+                        Selected: {delivery.mode} - K{delivery.fee}
+                    </Text>
+                )}
+            </View>
+            <View className="mb-20" />
+        </>
     );
 };
 

@@ -3,7 +3,7 @@ import { useDispatch } from 'react-redux';
 import axiosInstance from '../../../hook/axiosInstance';
 import { logoutUser, setUserData } from '../../../redux/store/slices/authSlice';
 import { authService } from '../../../services/authService';
-import { registerDevice } from '../../../services/notificationService';
+import { registerDevice } from '../../services/notifications/register';
 
 const useRehydrateAuth = () => {
     const dispatch = useDispatch();

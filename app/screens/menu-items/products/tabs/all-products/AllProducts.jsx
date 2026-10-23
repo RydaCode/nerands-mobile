@@ -105,6 +105,10 @@ const AllProducts = ({ refreshKey, numColumns, category }) => {
     const showInitialLoader =
         isLoading && productsList.length === 0 && !isRefreshing;
 
+    const nonLocalMarketProducts = productsList.filter(
+        (item) => item.store_category !== 'local_market'
+    );
+
     /* ------------------ RENDER ------------------ */
     return (
         <>
@@ -135,13 +139,15 @@ const AllProducts = ({ refreshKey, numColumns, category }) => {
                 </View>
             ) : productsList?.length > 0 ? (
                 <FlatList
-                    data={productsList}
+                    data={nonLocalMarketProducts}
                         keyExtractor={(item) => item.product_id.toString()}
                         numColumns={numColumns}
                         renderItem={({ item }) => {
                             const productImages = Array.isArray(item.product_images) ? item.product_images : [];
                             const firstImage = productImages.length > 0
                             ? productImages[0] : Carticons.placeholder;
+
+                            if (item.store_category === 'local_market') return;
 
                             return (
                                 <AllProductsCard
