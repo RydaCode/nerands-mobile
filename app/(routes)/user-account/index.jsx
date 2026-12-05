@@ -58,11 +58,13 @@ const Index = () => {
         }
     }, [isAuthenticated]);
 
-    const {data, isLoading: isLoadingUserData, error, get} = useApi();
+    const {data: userData, isLoading: isLoadingUserData, error, get} = useApi();
+
+    const data = userData?.data;
 
     useEffect(() => {
         if (user_id) {
-            get(`/users/user/${user_id}`);
+            get(`/users/user/me`);
         }
     }, [user_id]);
 

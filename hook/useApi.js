@@ -1,7 +1,7 @@
 // hooks/useApi.js
-import NetInfo from "@react-native-community/netinfo";
-import { useCallback, useEffect, useRef, useState } from "react";
-import axiosInstance from "./axiosInstance";
+import NetInfo from '@react-native-community/netinfo';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import axiosInstance from './axiosInstance';
 
 const MAX_RETRIES = 2;
 const BACKOFF_BASE = 1000;
@@ -64,6 +64,8 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
         /* -------- REQUEST -------- */
         const url = customEndpoint || endpoint;
 
+        const requestStart = Date.now();
+
         const response = await axiosInstance.request({
           method,
           url,
@@ -71,6 +73,10 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
           signal: controller.signal,
           ...config,
         });
+
+        // console.log(
+        //     `API ${method.toUpperCase()} ${url}: ${Date.now() - requestStart}ms`
+        // );
 
         if (!mountedRef.current) {
           return safeReturn({ success: false, canceled: true });
@@ -84,7 +90,7 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
         }
 
         /* -------- REQUEST CANCELED -------- */
-        if (err.name === "CanceledError") {
+        if (err.name === 'CanceledError') {
           return safeReturn({
             success: false,
             canceled: true,
@@ -94,42 +100,34 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
         /* -------- RETRY -------- */
         if (retries > 0) {
           await new Promise((res) =>
-              setTimeout(
-                  res,
-                  BACKOFF_BASE * 2 ** (MAX_RETRIES - retries)
-              )
+            setTimeout(res, BACKOFF_BASE * 2 ** (MAX_RETRIES - retries))
           );
 
           return await request(
-              method,
-              body,
-              customEndpoint,
-              retries - 1,
-              config
+            method,
+            body,
+            customEndpoint,
+            retries - 1,
+            config
           );
-      }
+        }
 
         /* -------- BACKEND DOWN / NETWORK ERROR -------- */
         if (!err.response) {
-          const message =
-            "Server is unreachable. Please try again later.";
+          const message = 'Server is unreachable. Please try again later.';
 
           setError({ message });
 
-          return safeReturn(
-            {
-              success: false,
-              offline: false,
-              message,
-            }
-          );
+          return safeReturn({
+            success: false,
+            offline: false,
+            message,
+          });
         }
 
         /* -------- API ERROR -------- */
         const message =
-          err.response?.data?.message ||
-          err.message ||
-          "Something went wrong";
+          err.response?.data?.message || err.message || 'Something went wrong';
 
         setError({
           status: err.response?.status,
@@ -153,7 +151,7 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
     if (!autoFetch || !enabled || fetchedRef.current) return;
 
     fetchedRef.current = true;
-    request("GET");
+    request('GET');
   }, [autoFetch, enabled, request]);
 
   /* -------------------- OFFLINE QUEUE -------------------- */
@@ -175,21 +173,39 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
     offlineQueue.length = 0;
   }, [request]);
 
+  const get = useCallback(
+    (customEndpoint, config) =>
+      request('GET', null, customEndpoint, MAX_RETRIES, config),
+    [request]
+  );
+
+  const post = useCallback(
+    (body, customEndpoint, config) =>
+      request('POST', body, customEndpoint, MAX_RETRIES, config),
+    [request]
+  );
+
+  const patch = useCallback(
+    (body, customEndpoint, config) =>
+      request('PATCH', body, customEndpoint, MAX_RETRIES, config),
+    [request]
+  );
+
+  const del = useCallback(
+    (body, customEndpoint, config) =>
+      request('DELETE', body, customEndpoint, MAX_RETRIES, config),
+    [request]
+  );
+
   /* -------------------- API -------------------- */
   return {
     data,
     isLoading,
     error,
-
-    get: (customEndpoint, config) =>
-      request("GET", null, customEndpoint, MAX_RETRIES, config),
-    post: (body, customEndpoint, config) =>
-      request("POST", body, customEndpoint, MAX_RETRIES, config),
-    patch: (body, customEndpoint, config) =>
-      request("PATCH", body, customEndpoint, MAX_RETRIES, config),
-    del: (body, customEndpoint, config) =>
-      request("DELETE", body, customEndpoint, MAX_RETRIES, config),
-
+    get,
+    post,
+    patch,
+    del,
     flushQueue,
   };
 };
