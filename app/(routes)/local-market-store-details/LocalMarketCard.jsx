@@ -23,10 +23,10 @@ const LocalMarketCard = (props) => {
 
   // ✅ Add item to Local Market Cart
   const handleAddItem = () => {
-    // if (props.is_closed) {
-    //     toast.info('Store is currently closed.');
-    //     return;
-    // }
+    if (props.is_closed) {
+      toast.info('Store is currently closed.');
+      return;
+    }
 
     dispatch(
       addLocalMarketItem({

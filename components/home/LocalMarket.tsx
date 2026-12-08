@@ -119,6 +119,10 @@ const LocalMarket = ({ refreshKey }: LocalMarketProps) => {
           <Text style={{ fontFamily: 'roboto-medium' }} className="text-2xl">
             Local Markets
           </Text>
+          <Text style={{ fontFamily: 'roboto' }} className="text-sm text-slate">
+            Discover fresh produce and everyday essentials from local vendors
+            near you.
+          </Text>
         </View>
 
         <FlatList

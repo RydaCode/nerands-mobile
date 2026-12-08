@@ -156,10 +156,7 @@ const FavoritesCard = ({
     >
       <View className="flex-row justify-between items-center w-full">
         {/* Store Image */}
-        <View
-          className="relative rounded-sm"
-          style={{ width: '29%', height: 70 }}
-        >
+        <View className="relative rounded" style={{ width: '27%', height: 70 }}>
           <Image
             className="h-full w-full rounded-sm"
             source={{ uri: `${STORES_IMAGE_URI}${store_profileimage}` }}
@@ -177,7 +174,7 @@ const FavoritesCard = ({
         </View>
 
         {/* Store Info */}
-        <View className="" style={{ width: '69%' }}>
+        <View className="" style={{ width: '71%' }}>
           <Text
             numberOfLines={1}
             className="text-base"
@@ -202,7 +199,7 @@ const FavoritesCard = ({
                 className="justify-center items-center"
                 onPress={removeFavorite}
               >
-                <FontAwesome name="times" size={23} color={COLORS.red} />
+                <FontAwesome name="times" size={20} color={COLORS.red} />
               </TouchableOpacity>
             </View>
           </View>
@@ -426,21 +423,18 @@ const FavoriteStores = () => {
               </View>
             )}
             ListHeaderComponent={() => (
-              <View className="flex-row my-6 mt-4 items-center justify-between">
-                <View className="flex-row justify-center items-center">
+              <View className="flex-row my-6 mt-4 items-center justify-end">
+                <View className="flex-row justify-center items-center bg-grey_bg rounded-2xl py-1 px-2">
                   <MaterialCommunityIcons
                     name="heart"
-                    size={27}
+                    size={17}
                     color={COLORS.primary}
                   />
                   <Text
                     style={{ fontFamily: 'roboto-medium' }}
                     className="ml-1 text-base"
                   >
-                    There {storeList?.length === 1 ? 'is' : 'are'}{' '}
-                    {storeList?.length}{' '}
-                    {storeList?.length === 1 ? 'Store' : 'Stores'} in your
-                    Favorites
+                    {storeList?.length}
                   </Text>
                 </View>
               </View>
