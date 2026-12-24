@@ -45,6 +45,7 @@ interface DeliveryOption {
   etaMinutes: number;
   eta: string;
   isCheapest: boolean;
+  origin: Coordinates | null;
 }
 
 interface DeliveryCalculation {
@@ -253,6 +254,12 @@ const DeliveryOptions = ({
 
   const { get } = useApi();
 
+  const getRef = useRef(get);
+  const onSelectModeRef = useRef(onSelectMode);
+
+  getRef.current = get;
+  onSelectModeRef.current = onSelectMode;
+
   const [options, setOptions] = useState<DeliveryOption[]>([]);
 
   const [distanceKm, setDistanceKm] = useState(0);
@@ -291,13 +298,13 @@ const DeliveryOptions = ({
 
         setLoading(true);
 
-        const response = await get(
+        const response = await getRef.current(
           `/delivery/options?store_id=${encodeURIComponent(
             storeId
           )}&lat=${coordinates.latitude}&lon=${coordinates.longitude}`
         );
 
-        console.log('D_OPTIONS', response?.data?.data?.calculation);
+        // console.log('D_OPTIONS_RAW:', JSON.stringify(response, null, 2));
 
         /*
          * useApi returns:
@@ -370,7 +377,7 @@ const DeliveryOptions = ({
 
           selectedMethodRef.current = matchingOption.method;
 
-          onSelectMode?.({
+          onSelectModeRef.current?.({
             mode: matchingOption.method,
             fee: matchingOption.fee,
             eta: matchingOption.eta,
@@ -415,7 +422,7 @@ const DeliveryOptions = ({
         setLoading(false);
       }
     },
-    [storeId, get, onSelectMode]
+    [storeId]
   );
 
   /* =====================================================

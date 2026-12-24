@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
+import CartBtn from '../../components/cart/CartBtn';
 import FavoritesTabs from '../../components/Favorites/FavoritesTabs';
 import FavoriteStores from '../../components/Favorites/FavoriteStores';
 import MainHeader from '../../components/MainHeader';
@@ -72,6 +73,7 @@ const Favorites = () => {
           <View className="w-full mt-1 flex-1">{DisplayTabContent()}</View>
         </>
       ) : null}
+      <CartBtn />
     </SafeAreaView>
   );
 };

@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
+import CartBtn from '../../../components/cart/CartBtn';
 import MainHeader from '../../../components/MainHeader';
 import AppModal from '../../../components/modals/AppModal';
 import { COLORS } from '../../../constants/constants';
@@ -944,6 +945,7 @@ const Index = () => {
           }}
         />
       </View>
+      <CartBtn />
     </SafeAreaView>
   );
 };

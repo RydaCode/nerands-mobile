@@ -44,10 +44,10 @@ const FashinAndCosmetics = (refreshKey) => {
           >
             Fashion & Cosmetics
           </Text>
-          <Text style={{ fontFamily: 'roboto' }} className="text-sm text-slate">
+          {/* <Text style={{ fontFamily: 'roboto' }} className="text-sm text-slate">
             Discover the latest fashion, beauty products and personal care
             essentials from stores near you.
-          </Text>
+          </Text> */}
         </View>
       )}
       <FlatList

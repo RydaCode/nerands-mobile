@@ -1,42 +1,41 @@
-import { Dimensions } from "react-native";
-import Carticons from "./icons";
-const { width, height } = Dimensions.get("window");
+import { Dimensions } from 'react-native';
+import Carticons from './icons';
+const { width, height } = Dimensions.get('window');
 
 const COLORS = {
-  primary: "#E52F20",
+  primary: '#E52F20',
   // primary: 'red',
   // primary: '#54C571',
   // primary: "#E0115F",
-  white: "#fff",
-  red: "red",
-  coral: "coral",
-  black: "#000",
-  green2: "#32CD32",
-  grey_bg: "#F3F4F8",
+  white: '#fff',
+  red: 'red',
+  coral: 'coral',
+  black: '#000',
+  green2: '#32CD32',
   // green: '#32CD32',
-  green1: "rgba(5, 173, 117, 0.884)",
-  navBtnBg: "#F6E7E6",
+  green1: 'rgba(5, 173, 117, 0.884)',
+  navBtnBg: '#F6E7E6',
   // navBtnBg: '#DFF6E6',
-  navBtnBgHome: "#DFF6E6",
-  grey: "grey",
-  lite: "lightgrey",
-  grey_bg: "#F3F4F8",
-  slate: "lightslategrey",
-  transparent: "transparent",
-  lavender: "lavender",
-  transparentBlack: "rgba(0,0,0,0.5)",
-  purple: "#7e22ce",
-  extra_blue: "#2563EB",
+  navBtnBgHome: '#DFF6E6',
+  grey: 'grey',
+  lite: 'lightgrey',
+  grey_bg: '#F3F4F8',
+  slate: 'lightslategrey',
+  transparent: 'transparent',
+  lavender: 'lavender',
+  transparentBlack: 'rgba(0,0,0,0.5)',
+  purple: '#7e22ce',
+  extra_blue: '#2563EB',
 };
 
 const SIZES = {
   radius: 3,
   border: 5,
-  h1: "500",
-  h2: "600",
-  h3: "700",
-  h4: "800",
-  h5: "900",
+  h1: '500',
+  h2: '600',
+  h3: '700',
+  h4: '800',
+  h5: '900',
   round: 50,
   padding: 6,
   base: 10,
@@ -56,7 +55,7 @@ const SIZES = {
 
 const SHADOWS = {
   small: {
-    shadowColor: "#000",
+    shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -66,7 +65,7 @@ const SHADOWS = {
     elevation: 2,
   },
   medium: {
-    shadowColor: "#000",
+    shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -77,7 +76,7 @@ const SHADOWS = {
   },
 
   large: {
-    shadowColor: "#000",
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.5,
     shadowRadius: 5,
@@ -86,4 +85,3 @@ const SHADOWS = {
 };
 
 export { Carticons, COLORS, height, SHADOWS, SIZES, width };
-

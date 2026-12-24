@@ -1,3 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Text,
   TouchableOpacity,
@@ -5,59 +8,84 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MainHeader from '../../../components/MainHeader';
-// import CartData from '../../../components/cart/CartData'
-// import OrderBtn from '../../../components/cart/OrderBtn'
-import { useRouter } from 'expo-router';
-// import { SIZES } from '../../../constants/constants'
-// import { clearCart } from '../../../redux/slices/CartSlice';
-import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
-// import useSend from '../../../hook/useSend'
-import { Ionicons } from '@expo/vector-icons';
+import MainHeader from '../../../components/MainHeader';
 import CartTabs from './CartTabs';
 import FoodCartTab from './FoodCartTab';
 import LocalMarketCartTab from './LocalMarketCartTab';
 import OtherProductsTab from './OtherProductsTab';
 
 const Index = () => {
-  const {
-    latitude,
-    longitude,
-    displayCurrentLocation,
-    locationServicesEnabled,
-  } = useSelector((state) => state.location);
   const router = useRouter();
 
-  // Get the window dimensions for responsiveness
   const { width, height } = useWindowDimensions();
+
+  // Read all products from the unified cart.
   const cartItems = useSelector((state) => state.cart.cartItems);
-  const othersCartItems = useSelector(
-    (state) => state.otherscart.othersCartItems
+
+  // Separate items by category.
+  const foodCartItems = useMemo(
+    () => cartItems.filter((item) => item.cart_type === 'food'),
+    [cartItems]
   );
-  const localMarketCartItems = useSelector(
-    (state) => state.localmarketcart.localMarketCartItems
+
+  const othersCartItems = useMemo(
+    () => cartItems.filter((item) => item.cart_type === 'general'),
+    [cartItems]
   );
+
+  const localMarketCartItems = useMemo(
+    () => cartItems.filter((item) => item.cart_type === 'local_market'),
+    [cartItems]
+  );
+
   const [activeTab, setActiveTab] = useState('food');
 
-  const totalOtherCartItems = useMemo(() => {
-    return othersCartItems.reduce(
-      (sum, item) => sum + (item.product_qty || 0),
-      0
-    );
-  }, [othersCartItems]);
+  // Calculate quantities.
+  const totalOtherCartItems = useMemo(
+    () =>
+      othersCartItems.reduce((sum, item) => sum + (item.product_qty || 0), 0),
+    [othersCartItems]
+  );
 
-  const totalFoodCartItems = useMemo(() => {
-    return cartItems.reduce((sum, item) => sum + (item.product_qty || 0), 0);
-  }, [cartItems]);
+  const totalFoodCartItems = useMemo(
+    () => foodCartItems.reduce((sum, item) => sum + (item.product_qty || 0), 0),
+    [foodCartItems]
+  );
 
-  const totalLocalMarketCartItems = useMemo(() => {
-    return localMarketCartItems.reduce(
-      (sum, item) => sum + (item.product_qty || 0),
-      0
-    );
-  }, [localMarketCartItems]);
+  const totalLocalMarketCartItems = useMemo(
+    () =>
+      localMarketCartItems.reduce(
+        (sum, item) => sum + (item.product_qty || 0),
+        0
+      ),
+    [localMarketCartItems]
+  );
 
+  // Only show categories that contain products.
+  const tabs = useMemo(
+    () =>
+      [
+        {
+          id: 'food',
+          title: 'Food Cart',
+          count: totalFoodCartItems,
+        },
+        {
+          id: 'general',
+          title: 'General Cart',
+          count: totalOtherCartItems,
+        },
+        {
+          id: 'local',
+          title: 'Local Market Cart',
+          count: totalLocalMarketCartItems,
+        },
+      ].filter((tab) => tab.count > 0),
+    [totalFoodCartItems, totalOtherCartItems, totalLocalMarketCartItems]
+  );
+
+  // Keep the active tab valid when cart contents change.
   useEffect(() => {
     if (tabs.length === 0) {
       setActiveTab(null);
@@ -70,26 +98,6 @@ const Index = () => {
       setActiveTab(tabs[0].id);
     }
   }, [tabs, activeTab]);
-
-  const tabs = useMemo(() => {
-    return [
-      {
-        id: 'food',
-        title: 'Food Cart',
-        count: totalFoodCartItems,
-      },
-      {
-        id: 'general',
-        title: 'General Cart',
-        count: totalOtherCartItems,
-      },
-      {
-        id: 'local',
-        title: 'Local Market Cart',
-        count: totalLocalMarketCartItems,
-      },
-    ].filter((tab) => tab.count > 0);
-  }, [totalFoodCartItems, totalOtherCartItems, totalLocalMarketCartItems]);
 
   const DisplayTabContent = useMemo(() => {
     if (!activeTab) return null;

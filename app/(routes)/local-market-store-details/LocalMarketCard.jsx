@@ -1,25 +1,36 @@
 import { Feather, FontAwesome6 } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { COLORS } from '../../../constants/constants';
 import { useResponsive } from '../../../hook/useResponsive';
-import { addLocalMarketItem } from '../../../redux/store/slices/LocalMarketCartSlice';
+// import { addLocalMarketItem } from '../../../redux/store/slices/LocalMarketCartSlice';
+import { addLocalMarketItem } from '../../../redux/store/slices/CartSlice';
 import { IMAGE_URI } from '../../../RequestMethods';
 import { formatText, getAvatarColor } from '../../../utils/getInitials';
 import { toast } from '../../../utils/toast';
+import ProductDetailsModal from './ProductDetailsModal';
+import { useProductDetailsReducer } from './useProductDetailsReducer';
 
 const LocalMarketCard = (props) => {
+  const [state, localDispatch] = useProductDetailsReducer();
   const { latitude, longitude, displayCurrentLocation } = useSelector(
     (state) => state.location
   );
-  const router = useRouter();
+
+  const extras = props.product_extras || [];
+  const isAvailable =
+    props.is_available === true || props.is_available === 'true';
+
   const dispatch = useDispatch();
-  const localMarketCartItems = useSelector(
-    (state) => state.localmarketcart.localMarketCartItems
+  const localMarketCartItems = useSelector((state) =>
+    state.cart.cartItems.filter((item) => item.cart_type === 'local_market')
   );
   const { wp } = useResponsive();
+
+  const isInCart = localMarketCartItems.some(
+    (item) => item.product_id === props.product_id
+  );
 
   // ✅ Add item to Local Market Cart
   const handleAddItem = () => {
@@ -66,6 +77,7 @@ const LocalMarketCard = (props) => {
       activeOpacity={0.7}
       className="rounded bg-white border border-grey_bg items-center justify-center relative"
       style={{ width: '48.5%' }}
+      onPress={() => localDispatch({ type: 'TOGGLE_MODAL' })}
     >
       <View
         className="relative w-full overflow-hidden rounded justify-center items-center"
@@ -116,23 +128,18 @@ const LocalMarketCard = (props) => {
           className="text-lg text-primary"
           style={{ fontFamily: 'roboto-medium' }}
         >
-          K{props.product_price}
+          K{props.final_price}
         </Text>
       </View>
       <TouchableOpacity
-        disabled={localMarketCartItems.some(
-          (item) => item.product_id === props.product_id
-        )}
-        onPress={handleAddItem}
+        disabled={isInCart}
+        // onPress={handleAddItem}
+        onPress={() => localDispatch({ type: 'TOGGLE_MODAL' })}
         className="flex-row rounded bg-primary elevation bottom-0 items-center justify-center"
         style={{
           width: '97%',
           height: wp(8),
-          opacity: localMarketCartItems.some(
-            (item) => item.product_id === props.product_id
-          )
-            ? 0.5
-            : 0.9,
+          opacity: isInCart ? 0.5 : 0.9,
         }}
       >
         {props.is_closed ? (
@@ -140,18 +147,34 @@ const LocalMarketCard = (props) => {
         ) : (
           <FontAwesome6 color={COLORS.white} name="bag-shopping" size={14} />
         )}
+
         <Text
           style={{ fontFamily: 'roboto-medium' }}
           className="ml-2 text-white"
         >
-          {localMarketCartItems.some(
-            (item) => item.product_id === props.product_id
-          )
-            ? 'Already In Cart'
-            : 'Add To Cart'}
+          {isInCart ? 'Already in cart' : 'Add to cart'}
         </Text>
       </TouchableOpacity>
       <View className="w-full mt-1 h-[1px] rounded-full bg-slate opacity-10" />
+
+      <ProductDetailsModal
+        state={state}
+        localDispatch={localDispatch}
+        item={props}
+        extras={extras}
+        isAvailable={isAvailable}
+        is_closed={props.is_closed}
+        store_profileimage={props.store_profileimage}
+        product_iamges={props.product_image}
+        store_description={props.store_description}
+        store_name={props.store_name}
+        store_latitude={props.store_latitude}
+        store_longitude={props.store_longitude}
+        store_location={props.store_location}
+        store_id={props.store_id}
+        store_phone_num={props.store_phone_num}
+        business_id={props.business_id}
+      />
     </TouchableOpacity>
   );
 };

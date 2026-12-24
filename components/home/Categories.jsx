@@ -1,4 +1,5 @@
 import { useResponsive } from '@/hook/useResponsive';
+import { FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
+import { COLORS } from '../../constants/constants';
 import { Carticons } from '../../constants/icons';
 
 const category_items = [
@@ -59,7 +61,7 @@ const category_items = [
 ];
 
 const Categories = () => {
-  const { user_id, first_name } = useSelector((state) => state.auth);
+  const { first_name } = useSelector((state) => state.auth);
   const router = useRouter();
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -116,24 +118,108 @@ const Categories = () => {
 
   const { text, sub } = getPersonalizedGreeting();
 
-  const { isLandscape, isTablet, categoryImageSize } = useResponsive();
+  const { wp, isTablet, categoryImageSize } = useResponsive();
+
+  const waveAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const wave = Animated.loop(
+      Animated.sequence([
+        Animated.timing(waveAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(waveAnim, {
+          toValue: -1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(waveAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.delay(1000),
+      ])
+    );
+
+    wave.start();
+
+    return () => wave.stop();
+  }, [waveAnim]);
+
+  const waveRotation = waveAnim.interpolate({
+    inputRange: [-1, 1],
+    outputRange: ['-20deg', '20deg'],
+  });
 
   return (
     <View>
       <View className="mt-6">
-        <Animated.View className="rounded mb-8">
-          <Animated.Text
-            style={{ opacity: fadeAnim, fontFamily: 'roboto-medium' }}
-            className="text-base text-green1 mb-1"
+        <Animated.View
+          className="flex-row items-center rounded-xl p-2 mb-8"
+          style={{
+            backgroundColor: '#ffffff',
+            borderWidth: 1,
+            borderColor: '#EEEEF2',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.04,
+            shadowRadius: 2,
+            elevation: 1,
+          }}
+        >
+          {/* User icon */}
+          <Animated.View
+            className="rounded-full justify-center items-center"
+            style={{
+              width: wp(12),
+              height: wp(12),
+              backgroundColor: '#FCE9E7',
+              borderWidth: 1,
+              borderColor: '#F5D0CC',
+            }}
           >
-            {text}
-          </Animated.Text>
-          <Animated.Text
-            style={{ opacity: fadeAnim, fontFamily: 'roboto-medium' }}
-            className="text-sm text-slate"
+            <FontAwesome name="user" size={20} color={COLORS.primary} />
+          </Animated.View>
+
+          {/* Greeting text */}
+          <Animated.View className="ml-3 flex-1">
+            <Animated.Text
+              style={{
+                opacity: fadeAnim,
+                fontFamily: 'roboto-medium',
+              }}
+              className="text-base text-gray-900"
+            >
+              {text}
+            </Animated.Text>
+
+            <Animated.Text
+              style={{
+                opacity: fadeAnim,
+                fontFamily: 'roboto-regular',
+              }}
+              className="text-sm text-slate"
+            >
+              {sub}
+            </Animated.Text>
+          </Animated.View>
+
+          {/* Animated waving hand */}
+          <Animated.View
+            className="mr-2"
+            style={{
+              transform: [{ rotate: waveRotation }],
+            }}
           >
-            {sub}
-          </Animated.Text>
+            <MaterialCommunityIcons
+              name="hand-wave"
+              size={26}
+              color={COLORS.primary}
+            />
+          </Animated.View>
         </Animated.View>
 
         <Text className="text-2xl" style={{ fontFamily: 'roboto-medium' }}>

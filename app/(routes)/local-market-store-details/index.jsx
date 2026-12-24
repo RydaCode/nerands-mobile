@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
+import CartBtn from '../../../components/cart/CartBtn';
 import MainHeader from '../../../components/MainHeader';
 import AppModal from '../../../components/modals/AppModal';
 import { Carticons, COLORS } from '../../../constants/constants';
@@ -48,6 +49,8 @@ const Index = ({ category = 'Local_market' }) => {
   const [hasMore, setHasMore] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  console.log('ITEMMMMS', productsList);
 
   const [ratestore, setRateStore] = useState(false);
   const loadingMoreRef = useRef(false);
@@ -334,6 +337,8 @@ const Index = ({ category = 'Local_market' }) => {
                   product_description={item.product_description}
                   product_actual_price={item.product_actual_price}
                   product_price={item.product_price}
+                  final_price={item.final_price}
+                  is_available={item.is_available}
                   product_status={item.product_status}
                   store_name={item.store_name}
                   store_id={item.store_id}
@@ -354,6 +359,7 @@ const Index = ({ category = 'Local_market' }) => {
                   total_ratings={item.total_ratings}
                   favorited={item.favorited}
                   is_closed={storedata?.[0]?.is_closed}
+                  variant_groups={item.variant_groups}
                   business_product_category={
                     item.business_product_category.name
                   }
@@ -976,6 +982,7 @@ const Index = ({ category = 'Local_market' }) => {
           }}
         />
       </View>
+      <CartBtn />
     </SafeAreaView>
   );
 };

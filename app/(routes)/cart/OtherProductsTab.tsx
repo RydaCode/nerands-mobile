@@ -12,217 +12,398 @@ import {
 } from 'react-native';
 import BouncyCheckbox from 'react-native-bouncy-checkbox';
 import { useDispatch, useSelector } from 'react-redux';
+
 import LogingBtn from '../../../components/cart/LogingBtn';
-import OrderBtn from '../../../components/cart/OrderBtn';
 import OthersCartData from '../../../components/cart/OthersCartData';
 import DeliveryOptions from '../../../components/DeliveryOptions';
 import EmptyState from '../../../components/EmptyState';
+
 import { COLORS, SIZES } from '../../../constants/constants';
 import useApi from '../../../hook/useApi';
-import { clearOthersCart } from '../../../redux/store/slices/OthersCartSlice';
+import { clearOthersCart } from '../../../redux/store/slices/CartSlice';
 import { USER_IMAGE_URI } from '../../../RequestMethods';
 import { toast } from '../../../utils/toast';
+
+import OrderBtn from '@/components/cart/OrderBtn';
 import DeliveryZones from './DeliveryZones';
 import GetAvailableRunners from './GetAvailableRunners';
 
-const OtherProductsTab = () => {
-  const { user_id, phone_num, province, city_town } = useSelector(
-    (state) => state.auth
-  );
-  const {
-    latitude,
-    longitude,
-    displayCurrentLocation,
-    locationServicesEnabled,
-  } = useSelector((state) => state.location);
+// --------------------------------------------------
+// TYPES AND HELPERS
+// --------------------------------------------------
 
-  const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
+type SelectedShippingMode = 'foot' | 'bike' | 'motor-bike' | 'motor-car';
+
+const SHIPPING_MODE_MAP: Record<SelectedShippingMode, string> = {
+  foot: 'foot',
+  bike: 'bike',
+  'motor-bike': 'motor_bike',
+  'motor-car': 'motor_car',
+};
+
+type CartSection = {
+  store_id: string;
+  store_name: string;
+  data: any[];
+  total: number;
+  itemCount: number;
+};
+
+interface RunnerLocation {
+  location_latitude: number | string;
+  location_longitude: number | string;
+}
+
+const normalizeShippingMode = (
+  mode: string | null | undefined
+): string | null => {
+  if (!mode) return null;
+
+  const normalized = mode.trim().toLowerCase().replace(/_/g, '-');
+
+  if (
+    normalized === 'foot' ||
+    normalized === 'bike' ||
+    normalized === 'motor-bike' ||
+    normalized === 'motor-car'
+  ) {
+    return SHIPPING_MODE_MAP[normalized];
+  }
+
+  return null;
+};
+
+const normalizeSelectedVariants = (variants: any) => {
+  if (!variants) return undefined;
+
+  const groups = Array.isArray(variants) ? variants : Object.values(variants);
+
+  const normalized = groups
+    .filter(
+      (group: any) =>
+        group?.group_id &&
+        Array.isArray(group.options) &&
+        group.options.length > 0
+    )
+    .map((group: any) => ({
+      variant_group_id: group.group_id,
+      option_ids: group.options
+        .map((option: any) => option.option_id ?? option.id)
+        .filter(
+          (id: unknown): id is string => typeof id === 'string' && id.length > 0
+        ),
+    }))
+    .filter((group) => group.option_ids.length > 0);
+
+  return normalized.length > 0 ? normalized : undefined;
+};
+
+// --------------------------------------------------
+// COMPONENT
+// --------------------------------------------------
+
+const OtherProductsTab = () => {
+  const { phone_num, province } = useSelector((state: any) => state.auth);
+
+  const { latitude, longitude } = useSelector((state: any) => state.location);
+
+  const isAuthenticated = useSelector(
+    (state: any) => state.auth.isAuthenticated
+  );
+
   const router = useRouter();
   const dispatch = useDispatch();
-  const [isRedirecting, setIsRedirecting] = useState(false);
-  const [runnerdetails, setRunnerDetails] = useState(null);
-  const [selectedRunnerId, setSelectedRunnerId] = useState(null);
 
-  // Get screen dimensions for responsive UI
+  const [runnerdetails, setRunnerDetails] = useState<any>(null);
+  const [selectedRunnerId, setSelectedRunnerId] = useState<string | null>(null);
+  const [runnerFeeValue, setRunnerFeeValue] = useState(0);
+
+  const [selectedDelivery, setSelectedDelivery] = useState<any>(null);
+  const [availableRunners, setAvailableRunners] = useState(false);
+
+  const [showZones, setShowZones] = useState(false);
+  const [selectedZone, setSelectedZone] = useState<any>(null);
+
+  // Screen dimensions
   const { width, height } = Dimensions.get('window');
   const buttonWidth = width * 0.4;
 
-  const othersCartItems = useSelector(
-    (state) => state.otherscart.othersCartItems
-  );
-  const [totalZMK, setTotalZMK] = useState(0);
-  const [orderdata, setOrderData] = useState(null);
-  const [addrunner, setAddRunner] = useState(false);
-  const charges = useSelector((state) => state.delivery.charges);
-  const [selectedDelivery, setSelectedDelivery] = useState(null);
-  const [setstorecount, setStoreCount] = useState(25);
-  const [availablerunners, setAvailableRunners] = useState(false);
+  // Cart
+  const allCartItems = useSelector((state: any) => state.cart.cartItems);
 
-  const [showZones, setShowZones] = useState(false);
-  const [selectedZone, setSelectedZone] = useState(null);
+  const othersCartItems = useMemo(
+    () => allCartItems.filter((item: any) => item.cart_type === 'general'),
+    [allCartItems]
+  );
+
+  // --------------------------------------------------
+  // LOGIN
+  // --------------------------------------------------
 
   const handleLogin = () => {
     router.push('/(auth)/login');
   };
 
-  // API hook
+  // --------------------------------------------------
+  // RUNNER SEARCH
+  // --------------------------------------------------
+
   const runnerUrl = useMemo(() => {
     return `/runner/search?latitude=${latitude}&longitude=${longitude}`;
   }, [latitude, longitude]);
 
-  const {
-    data: searchrunner,
-    error: searchRunnerError,
-    isLoading: searchLoading,
-    get: getRunner,
-  } = useApi(runnerUrl);
+  const { data: searchrunner, get: getRunner } = useApi(runnerUrl);
+
+  const storeIds = useMemo(
+    () => [...new Set(othersCartItems.map((item: any) => item.store_id))],
+    [othersCartItems]
+  );
+
+  // --------------------------------------------------
+  // RUNNER FEE
+  // --------------------------------------------------
+
+  const runnerFeeUrl = useMemo(() => {
+    if (
+      !selectedRunnerId ||
+      storeIds.length === 0 ||
+      latitude == null ||
+      longitude == null
+    ) {
+      return null;
+    }
+
+    const params = new URLSearchParams({
+      runner_id: String(selectedRunnerId),
+      stores: JSON.stringify(storeIds),
+      latitude: String(latitude),
+      longitude: String(longitude),
+    });
+
+    return `/runner/runner_fee?${params.toString()}`;
+  }, [selectedRunnerId, storeIds, latitude, longitude]);
 
   useEffect(() => {
     getRunner();
   }, []);
 
-  const destination = useMemo(() => {
-    if (latitude == null || longitude == null) return null;
+  const { get } = useApi();
 
-    return {
-      latitude: Number(latitude),
-      longitude: Number(longitude),
+  useEffect(() => {
+    let cancelled = false;
+
+    setRunnerFeeValue(0);
+
+    const fetchRunnerFee = async () => {
+      if (!runnerFeeUrl || !runnerdetails?.runner_active) {
+        return;
+      }
+
+      try {
+        const response = await get(runnerFeeUrl);
+
+        if (cancelled) return;
+
+        if (response?.success && response?.data?.success) {
+          setRunnerFeeValue(Number(response.data.data.runnerFee) || 0);
+        } else {
+          setRunnerFeeValue(0);
+
+          console.log('RUNNER FEE FAILED:', response?.data?.message);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('RUNNER FEE ERROR:', error);
+          setRunnerFeeValue(0);
+        }
+      }
     };
-  }, [latitude, longitude]);
+
+    fetchRunnerFee();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [runnerFeeUrl, runnerdetails?.runner_active, get]);
+
+  // --------------------------------------------------
+  // DELIVERY ORIGIN
+  // --------------------------------------------------
 
   const origin = useMemo(() => {
-    if (!Array.isArray(searchrunner) || !searchrunner.length) return null;
+    const runners = searchrunner as RunnerLocation[] | null;
 
-    const lat = Number(searchrunner[0]?.location_latitude);
-    const lng = Number(searchrunner[0]?.location_longitude);
+    if (!runners || runners.length === 0) {
+      return null;
+    }
 
-    if (isNaN(lat) || isNaN(lng)) return null;
+    const lat = Number(runners[0].location_latitude);
+    const lng = Number(runners[0].location_longitude);
 
-    return { latitude: lat, longitude: lng };
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return null;
+    }
+
+    return {
+      latitude: lat,
+      longitude: lng,
+    };
   }, [searchrunner]);
 
-  // Update total price when cart changes
-  useEffect(() => {
-    const newTotal = othersCartItems.reduce(
-      (total, item) => total + item.total_price,
+  // --------------------------------------------------
+  // CART TOTALS
+  // --------------------------------------------------
+
+  const totalZMK = useMemo(() => {
+    const total = othersCartItems.reduce(
+      (sum: number, item: any) => sum + Number(item.total_price || 0),
       0
     );
-    setTotalZMK(parseFloat(newTotal.toFixed(2))); // Ensuring proper decimal handling
+
+    return Number(total.toFixed(2));
   }, [othersCartItems]);
 
-  const handleSelectMode = useCallback((data) => {
-    setSelected(data);
+  // --------------------------------------------------
+  // GROUP CART ITEMS BY STORE
+  // --------------------------------------------------
+
+  const groupedByStore = useMemo(() => {
+    return othersCartItems.reduce((acc: any, item: any) => {
+      const storeId = item.store_id;
+
+      if (!acc[storeId]) {
+        acc[storeId] = {
+          store_id: storeId,
+          items: [],
+        };
+      }
+
+      acc[storeId].items.push(item);
+
+      return acc;
+    }, {});
+  }, [othersCartItems]);
+
+  const storesArray = useMemo(
+    () => Object.values(groupedByStore) as any[],
+    [groupedByStore]
+  );
+
+  const storeCount = storesArray.length;
+
+  // --------------------------------------------------
+  // CLEAR RUNNER WHEN ONLY ONE STORE REMAINS
+  // --------------------------------------------------
+
+  const clearRunner = useCallback(() => {
+    setRunnerDetails(null);
+    setSelectedRunnerId(null);
+    setRunnerFeeValue(0);
   }, []);
 
-  // Group payload for multivendor
-  const groupedByStore = othersCartItems.reduce((acc, item) => {
-    const storeId = item.store_id;
-
-    if (!acc[storeId]) {
-      acc[storeId] = {
-        store_id: storeId,
-        store_name: item.store_name,
-        business_id: item.business_id,
-        store_category: item.store_category,
-        store_phone_num: item.store_phone_num,
-        store_province: item.store_province,
-        store_location: item.store_location,
-        opentime: item.opentime,
-        closing_time: item.closing_time,
-        store_latitude: item.store_latitude,
-        store_longitude: item.store_longitude,
-        items: [],
-      };
+  useEffect(() => {
+    if (storeCount < 2 && runnerdetails?.runner_active) {
+      clearRunner();
     }
-    acc[storeId].items.push(item);
-    return acc;
-  }, {});
+  }, [storeCount, runnerdetails?.runner_active, clearRunner]);
 
-  // 2. Convert grouped object → array (easier for backend)
-  const storesArray = Object.values(groupedByStore);
-  const storeCount = new Set(othersCartItems.map((item) => item.store_id)).size;
-
-  const feeMap = {
-    2: 40,
-    3: 60,
-    4: 70,
-    5: 80,
-    6: 90,
-  };
-
-  const runnerFeeValue = feeMap[storeCount] || 100;
+  // --------------------------------------------------
+  // GRAND TOTAL FOR DISPLAY
+  // --------------------------------------------------
 
   const grandTotal = useMemo(() => {
     const deliveryFee = Number(selectedDelivery?.fee || 0);
-    const outSkatePrice = Number(0);
 
     return (
       totalZMK +
       deliveryFee +
-      outSkatePrice +
       (runnerdetails?.runner_active ? runnerFeeValue : 0)
     );
-  }, [totalZMK, selectedDelivery, runnerdetails?.runner_active, selectedZone]);
+  }, [
+    totalZMK,
+    selectedDelivery,
+    runnerdetails?.runner_active,
+    runnerFeeValue,
+  ]);
+
+  // --------------------------------------------------
+  // NEW ORDER PAYLOAD
+  // --------------------------------------------------
 
   const orderData = useMemo(() => {
     if (!othersCartItems.length) return null;
 
+    const shippingMode =
+      province === 'Lusaka'
+        ? normalizeShippingMode(selectedDelivery?.mode)
+        : null;
+
     return {
-      user_id,
+      user_latitude: latitude ?? 0,
+      user_longitude: longitude ?? 0,
+
       order_type: 'General',
+      type: 'order',
 
-      user_latitude: latitude ?? 0.0,
-      user_longitude: longitude ?? 0.0,
+      runner_data: runnerdetails?.runner_active
+        ? {
+            runner_id: selectedRunnerId,
+            runner_active: true,
+          }
+        : null,
 
-      cart_qty: othersCartItems.length,
-      order_total_price: grandTotal,
-
-      runner_data: runnerdetails || null,
-
-      stores: storesArray.map((store) => ({
+      stores: storesArray.map((store: any) => ({
         store_id: store.store_id,
-        business_id: store.business_id,
-        store_name: store.store_name,
-        store_category: store.store_category,
-        store_phone_num: store.store_phone_num,
-        store_province: store.store_province,
-        store_location: store.store_location,
-        open_time: store.opentime,
-        closing_time: store.closing_time,
-        store_latitude: store.store_latitude ?? 0.0,
-        store_longitude: store.store_longitude ?? 0.0,
-        runner_active: runnerdetails?.runner_active || false,
-        shipping_fee: province !== 'Lusaka' ? 0 : (selectedDelivery?.fee ?? 0),
 
-        shipping_mode:
-          province !== 'Lusaka'
-            ? null
-            : (selectedDelivery?.mode ?? 'Motor-Bike'),
-        runner_fee: runnerdetails?.runner_active ? runnerFeeValue : 0,
+        shipping_mode: storeCount === 1 ? shippingMode : null,
 
-        items: store.items.map((item) => ({
-          product_id: item.product_id,
-          product_name: item.product_name,
-          variants: item.selected_variants,
-          quantity: item.product_qty,
-          product_price: item.product_price,
-          final_price: item.final_price,
-          total_price: item.total_price,
-          product_notes: item.product_notes || '',
-        })),
+        items: store.items.map((item: any) => {
+          const selectedVariants = normalizeSelectedVariants(
+            item.selected_variants
+          );
+
+          return {
+            product_id: item.product_id,
+            quantity: item.product_qty,
+
+            ...(selectedVariants && {
+              selected_variants: selectedVariants,
+            }),
+          };
+        }),
       })),
     };
-  }, [othersCartItems, latitude, longitude, grandTotal, user_id]);
+  }, [
+    othersCartItems,
+    latitude,
+    longitude,
+    province,
+    selectedDelivery,
+    runnerdetails,
+    selectedRunnerId,
+    storesArray,
+  ]);
 
-  // Custom API call hook
+  // --------------------------------------------------
+  // ORDER API
+  // --------------------------------------------------
+
   const {
-    data: orderResponse,
+    data,
     isLoading,
     error,
     post: orderProduct,
-  } = useApi(`/orders/make_order`);
+  } = useApi('/orders/make_order');
+  // --------------------------------------------------
+  // PLACE ORDER
+  // --------------------------------------------------
 
   const handlePlaceOrder = async () => {
+    if (!isAuthenticated) {
+      toast.error('Please sign in to continue');
+      return;
+    }
+
     if (othersCartItems.length === 0) {
       toast.error('Cart is empty');
       return;
@@ -235,6 +416,14 @@ const OtherProductsTab = () => {
 
     if (province === 'Lusaka' && !selectedDelivery) {
       toast.error('Select delivery mode');
+      return;
+    }
+
+    if (
+      province === 'Lusaka' &&
+      !normalizeShippingMode(selectedDelivery?.mode)
+    ) {
+      toast.error('Invalid delivery mode selected');
       return;
     }
 
@@ -255,17 +444,30 @@ const OtherProductsTab = () => {
 
       dispatch(clearOthersCart());
       router.back();
-    } catch (err) {
+    } catch (err: any) {
       console.log('ORDER ERROR:', err);
-      toast.error('Failed to place order');
+
+      toast.error(
+        err?.response?.data?.message || err?.message || 'Failed to place order'
+      );
     }
   };
 
-  const handleClearCart = () => dispatch(clearOthersCart());
+  // --------------------------------------------------
+  // CLEAR CART
+  // --------------------------------------------------
 
-  const sections = useMemo(() => {
+  const handleClearCart = () => {
+    dispatch(clearOthersCart());
+  };
+
+  // --------------------------------------------------
+  // SECTION LIST
+  // --------------------------------------------------
+
+  const sections = useMemo<CartSection[]>(() => {
     return Object.values(
-      othersCartItems.reduce((acc, item) => {
+      othersCartItems.reduce((acc: Record<string, CartSection>, item: any) => {
         if (!acc[item.store_id]) {
           acc[item.store_id] = {
             store_id: item.store_id,
@@ -277,51 +479,54 @@ const OtherProductsTab = () => {
         }
 
         acc[item.store_id].data.push(item);
-        acc[item.store_id].total += item.total_price;
-        acc[item.store_id].itemCount += item.product_qty;
+        acc[item.store_id].total += Number(item.total_price || 0);
+        acc[item.store_id].itemCount += Number(item.product_qty || 0);
 
         return acc;
       }, {})
     );
   }, [othersCartItems]);
 
-  // Optimize SectionList rendering
   const renderItem = useCallback(
-    ({ item }) => <OthersCartData item={item} />,
+    ({ item }: any) => <OthersCartData item={item} />,
     []
   );
 
+  // --------------------------------------------------
+  // RUNNER MODAL
+  // --------------------------------------------------
+
   const closeModal = () => {
     setAvailableRunners(false);
-
-    // ONLY keep checkbox checked if runner is actually selected
-    if (!selectedRunnerId) {
-      setAddRunner(false);
-      // setRunnerDetails(null);
-    }
   };
 
-  const clearRunner = () => {
-    setRunnerDetails(null);
-    setSelectedRunnerId(null);
-    setAddRunner(false);
-  };
+  // --------------------------------------------------
+  // TOTAL ITEMS
+  // --------------------------------------------------
 
   const totalItems = othersCartItems.reduce(
-    (sum, item) => sum + (item.product_qty || 0),
+    (sum: number, item: any) => sum + (item.product_qty || 0),
     0
   );
 
+  // --------------------------------------------------
+  // UI
+  // --------------------------------------------------
+
   return (
     <View className="flex-1 h-full justify-center items-center relative">
-      {availablerunners && (
+      {availableRunners && (
         <GetAvailableRunners
           closeModal={closeModal}
           setAvailableRunners={setAvailableRunners}
           setRunnerDetails={setRunnerDetails}
+          selectedRunnerId={selectedRunnerId}
+          setSelectedRunnerId={setSelectedRunnerId}
           user_phone_num={phone_num}
+          clearRunner={clearRunner}
         />
       )}
+
       {isLoading && (
         <View className="absolute flex-1 h-full w-full bg-white justify-center items-center">
           <View
@@ -329,6 +534,7 @@ const OtherProductsTab = () => {
             style={{ zIndex: 999, width: '90%' }}
           >
             <ActivityIndicator size={40} color={COLORS.primary} />
+
             <Text
               className="text-base text-slate"
               style={{ fontFamily: 'roboto-medium' }}
@@ -338,22 +544,24 @@ const OtherProductsTab = () => {
           </View>
         </View>
       )}
+
       <SectionList
         sections={sections}
-        keyExtractor={(item) => item.product_id}
-        renderSectionHeader={({ section }) => (
+        keyExtractor={(item: any) => item.cart_id}
+        renderSectionHeader={({ section }: any) => (
           <View className="flex-row bg-gray-100 p-1 mb-1 justify-between items-center">
             <Text className="text-lg" style={{ fontFamily: 'roboto-bold' }}>
               {section.store_name}
             </Text>
 
             <Text className="text-sm text-slate">
-              {section.itemCount} item{section.itemCount !== 1 ? 's' : ''}
+              {section.itemCount} item
+              {section.itemCount !== 1 ? 's' : ''}
             </Text>
           </View>
         )}
         renderItem={renderItem}
-        renderSectionFooter={({ section }) => (
+        renderSectionFooter={({ section }: any) => (
           <View className="flex-row justify-end mb-8" style={{ marginTop: -8 }}>
             <View
               className="bg-grey_bg rounded py-1 justify-center items-center"
@@ -369,12 +577,15 @@ const OtherProductsTab = () => {
           </View>
         )}
         ListHeaderComponent={
-          othersCartItems.length > 0 && (
-            <View className="">
+          othersCartItems.length > 0 ? (
+            <View>
               <View className="w-full mt-4 mb-8 items-center justify-start bg-gray-100 rounded p-2">
                 <Text
                   className="text-black text-base"
-                  style={{ fontFamily: 'roboto-medium', textAlign: 'justify' }}
+                  style={{
+                    fontFamily: 'roboto-medium',
+                    textAlign: 'justify',
+                  }}
                 >
                   You have {othersCartItems.length} item
                   {othersCartItems.length !== 1 ? 's' : ''} from {storeCount}{' '}
@@ -382,29 +593,28 @@ const OtherProductsTab = () => {
                   {storeCount !== 1 ? 's' : ''} in your general cart.
                 </Text>
               </View>
+
               <View className="flex-row w-full justify-end items-center mb-4">
                 <TouchableOpacity
                   onPress={handleClearCart}
                   className="p-1 justify-center flex-row items-center elevation-sm border border-white rounded bg-red"
                 >
                   <FontAwesome5 name="trash" color="white" size={13} />
+
                   <Text className="text-white ml-1">Remove all</Text>
                 </TouchableOpacity>
               </View>
             </View>
-          )
+          ) : null
         }
         ListFooterComponent={
-          othersCartItems.length > 0 && (
+          othersCartItems.length > 0 ? (
             <>
               {storeCount > 1 && (
                 <View>
-                  {runnerdetails?.runner_active === true ? (
-                    <></>
-                  ) : (
+                  {runnerdetails?.runner_active !== true && (
                     <View className="bg-navBtnBgHome rounded px-2 py-1">
                       <View className="flex-row items-center">
-                        {/* <FontAwesome6 name="triangle-exclamation" size={18} color="red" /> */}
                         <Text
                           className="text-red text-base"
                           style={{ fontFamily: 'roboto-medium' }}
@@ -412,6 +622,7 @@ const OtherProductsTab = () => {
                           Attention*
                         </Text>
                       </View>
+
                       <Text
                         className="text-slate text-sm"
                         style={{
@@ -453,11 +664,15 @@ const OtherProductsTab = () => {
                               source={{
                                 uri: `${USER_IMAGE_URI}${runnerdetails?.profile_image}`,
                               }}
-                              style={{ height: '100%', width: '100%' }}
+                              style={{
+                                height: '100%',
+                                width: '100%',
+                              }}
                               className="rounded-full border-2 border-white"
                             />
                           )}
                         </View>
+
                         <Text
                           style={{ fontFamily: 'roboto-medium' }}
                           className="text-sm text-black ml-1"
@@ -471,18 +686,13 @@ const OtherProductsTab = () => {
                       <BouncyCheckbox
                         disableBuiltInState
                         isChecked={runnerdetails !== null}
-                        onPress={(checked) => {
+                        onPress={() => {
                           if (runnerdetails === null) {
-                            // nothing selected → open modal
                             setAvailableRunners(true);
-                            setAddRunner(true);
                             return;
                           }
 
-                          // already selected → uncheck & clear
-                          setSelectedRunnerId(null);
-                          setRunnerDetails(null);
-                          setAddRunner(false);
+                          clearRunner();
                         }}
                         disableText={runnerdetails?.runner_active}
                         text="Activate runner"
@@ -497,10 +707,6 @@ const OtherProductsTab = () => {
                         fillColor={COLORS.primary}
                         iconStyle={{
                           borderColor: COLORS.primary,
-                          borderWidth: 2,
-                          borderRadius: 2,
-                        }}
-                        innerIconStyle={{
                           borderWidth: 2,
                           borderRadius: 2,
                         }}
@@ -527,7 +733,6 @@ const OtherProductsTab = () => {
                     >
                       <View>
                         <Text
-                          className=""
                           style={{
                             fontFamily: 'roboto',
                             fontSize: 13,
@@ -538,6 +743,7 @@ const OtherProductsTab = () => {
                             ? selectedZone.city
                             : 'Select delivery city'}
                         </Text>
+
                         {selectedZone && (
                           <Text
                             className="text-base text-slate"
@@ -547,6 +753,7 @@ const OtherProductsTab = () => {
                           </Text>
                         )}
                       </View>
+
                       <View>
                         {selectedZone && (
                           <Text
@@ -561,6 +768,7 @@ const OtherProductsTab = () => {
                         )}
                       </View>
                     </View>
+
                     <FontAwesome
                       name="caret-up"
                       size={22}
@@ -578,6 +786,7 @@ const OtherProductsTab = () => {
                     >
                       Note*
                     </Text>
+
                     <Text
                       className="text-sm text-slate"
                       style={{
@@ -615,7 +824,7 @@ const OtherProductsTab = () => {
                     style={{ fontFamily: 'roboto-medium' }}
                   >
                     Delivery Fee:{' '}
-                    <Text className={`text-primary text-base`}>
+                    <Text className="text-primary text-base">
                       {selectedZone === null ? 0 : `K${0}`}
                     </Text>
                   </Text>
@@ -625,11 +834,9 @@ const OtherProductsTab = () => {
                     style={{ fontFamily: 'roboto-medium' }}
                   >
                     Delivery Fee:{' '}
-                    <Text
-                      className={`text-primary text-${selectedDelivery === null ? 'sm' : 'base'}`}
-                    >
+                    <Text className="text-primary">
                       {selectedDelivery === null
-                        ? `K${0}`
+                        ? 'K0'
                         : `K${selectedDelivery?.fee}`}
                     </Text>
                   </Text>
@@ -638,6 +845,7 @@ const OtherProductsTab = () => {
                 {runnerdetails?.runner_active && (
                   <>
                     <Text className="text-2xl text-slate mx-3">|</Text>
+
                     <Text
                       className="text-base font-semibold"
                       style={{ fontFamily: 'roboto-medium' }}
@@ -656,6 +864,7 @@ const OtherProductsTab = () => {
                 >
                   Grand Total:
                 </Text>
+
                 <View
                   className="bg-primary items-center justify-center"
                   style={{
@@ -687,7 +896,7 @@ const OtherProductsTab = () => {
 
               <View className="mb-20" />
             </>
-          )
+          ) : null
         }
         ListEmptyComponent={
           <View
@@ -728,21 +937,24 @@ const OtherProductsTab = () => {
         <LogingBtn handlePress={handleLogin} />
       ) : othersCartItems.length > 0 ? (
         <OrderBtn
-          handlePlaceOrder={handlePlaceOrder}
-          router={router}
-          title="Order Now"
-          loading={isLoading}
-          disable={isLoading}
           order_qty={totalItems}
-          order_total={grandTotal.toLocaleString()}
+          order_total={totalZMK.toLocaleString()}
+          handlePlaceOrder={handlePlaceOrder}
+          loading={isLoading}
+          router={router}
+          title={isLoading ? 'Please wait' : 'Order Now'}
+          disable={
+            isLoading ||
+            (province === 'Lusaka' ? !selectedDelivery : !selectedZone)
+          }
         />
       ) : null}
 
       <DeliveryZones
         visible={showZones}
         onClose={() => setShowZones(false)}
-        onSelect={(zone) => setSelectedZone(zone)}
-        clearRunner={clearRunner}
+        onSelect={(zone: any) => setSelectedZone(zone)}
+        // clearRunner={clearRunner}
       />
     </View>
   );
