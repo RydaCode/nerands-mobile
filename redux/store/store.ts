@@ -6,6 +6,7 @@ import CustomOrdersCartReducer from './slices/CustomOrdersCartSlice';
 import deliveryReducer from './slices/DeliverySlice';
 import locationReducer from './slices/locationSlice';
 import notificationReducer from './slices/notificationSlice';
+import parcelReducer from './slices/parcelSlice';
 import permissionsReducer from './slices/permissionsSlice';
 
 const store = configureStore({
@@ -17,6 +18,7 @@ const store = configureStore({
     delivery: deliveryReducer,
     customcart: CustomOrdersCartReducer,
     notifications: notificationReducer,
+    parcel: parcelReducer,
   },
 
   middleware: (getDefaultMiddleware) =>

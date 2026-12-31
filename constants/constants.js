@@ -16,7 +16,7 @@ const COLORS = {
   green1: 'rgba(5, 173, 117, 0.884)',
   navBtnBg: '#F6E7E6',
   // navBtnBg: '#DFF6E6',
-  navBtnBgHome: '#DFF6E6',
+  navBtnBgHome: '#F6E7E6',
   grey: 'grey',
   lite: 'lightgrey',
   grey_bg: '#F3F4F8',

@@ -14,7 +14,7 @@
         "NSLocationWhenInUseUsageDescription": "We need your location to show nearby stores, transporters, and runners."
       },
       "config": {
-        "googleMapsApiKey": "AIzaSyD7UJW4D9PbCB7odPwvLqetEKjzqMLfrrA"
+        "googleMapsApiKey": "AIzaSyArE7RAYqelU3G89s6Q1cmbcxGPDcrYycQ"
       }
     },
     "android": {
@@ -25,21 +25,13 @@
         "foregroundImage": "./assets/core-img/APPICON1.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
-      ],
-
-      "blockedPermissions": [
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
-      ],
-
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"],
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyD7UJW4D9PbCB7odPwvLqetEKjzqMLfrrA"
+          "apiKey": "AIzaSyArE7RAYqelU3G89s6Q1cmbcxGPDcrYycQ"
         }
       },
-
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
@@ -63,7 +55,16 @@
       "expo-secure-store",
       "@react-native-community/datetimepicker",
       "expo-web-browser",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true
+          }
+        }
+      ],
+      "@maplibre/maplibre-react-native/app.plugin.js"
     ],
     "experiments": {
       "typedRoutes": true,

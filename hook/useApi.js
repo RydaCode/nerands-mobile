@@ -179,9 +179,20 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
     [request]
   );
 
+  const getOnce = useCallback(
+    (customEndpoint, config) => request('GET', null, customEndpoint, 0, config),
+    [request]
+  );
+
   const post = useCallback(
     (body, customEndpoint, config) =>
       request('POST', body, customEndpoint, MAX_RETRIES, config),
+    [request]
+  );
+
+  const postOnce = useCallback(
+    (body, customEndpoint, config) =>
+      request('POST', body, customEndpoint, 0, config),
     [request]
   );
 
@@ -203,7 +214,9 @@ const useApi = (endpoint, { autoFetch = false, enabled = true } = {}) => {
     isLoading,
     error,
     get,
+    getOnce,
     post,
+    postOnce,
     patch,
     del,
     flushQueue,
